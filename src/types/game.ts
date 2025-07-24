@@ -19,13 +19,12 @@ export type GameState = 'waiting' | 'dealing' | 'player-turn' | 'dealer-turn' | 
 // 게임 결과 타입
 export type GameResult = 'player-win' | 'dealer-win' | 'push' | 'player-blackjack' | 'dealer-blackjack';
 
-// 플레이어 타입
-export type Player = 'player' | 'dealer';
-
 // 게임 컨텍스트 인터페이스
 export interface GameContext {
+  playerHand: Card[];
+  dealerHand: Card[];
   gameState: GameState;
   gameResult: GameResult | null;
   dealerHiddenCard: boolean;
-  deckCount: number;
+  remainingCards: number;
 }

@@ -1,0 +1,10 @@
+{
+  "name": "작업 완료 시 자동 커밋",
+  "description": "tasks.md 파일의 작업이 완료되면 자동으로 Git 커밋을 수행합니다",
+  "trigger": {
+    "type": "file_save",
+    "files": ["**/*tasks.md"]
+  },
+  "prompt": "tasks.md 파일이 저장되었습니다. 파일을 확인하여 새로 완료된 작업([x])이 있는지 확인하고, 있다면 다음을 수행해주세요:\n\n1. 현재 Git 상태를 확인합니다 (git status)\n2. 모든 변경사항을 스테이징합니다 (git add .)\n3. 완료된 작업의 제목을 바탕으로 커밋 메시지를 작성합니다\n4. 커밋을 실행합니다 (git commit -m \"작업 완료: [작업명]\")\n\n완료된 작업이 없다면 아무것도 하지 마세요.",
+  "enabled": true
+}
