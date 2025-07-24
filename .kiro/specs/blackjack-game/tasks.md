@@ -1,6 +1,20 @@
 # 구현 계획
 
-- [ ] 1. 프로젝트 구조 및 핵심 모델 설정
+- [x] 1. 프로젝트 구조 및 핵심 모델 설정
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   - Vue 3 + TypeScript + TSX 프로젝트 초기 설정
   - 기본 디렉토리 구조 생성 (components, models, services, stores, types)
   - TypeScript 설정 및 TSX 지원 구성
