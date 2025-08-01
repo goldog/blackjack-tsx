@@ -200,6 +200,11 @@ export const useGameStore = defineStore('game', () => {
     return dealerValue.value;
   });
 
+  // 게임 진행 상태 확인
+  const isGameInProgress = computed(() => {
+    return gameState.value === 'player-turn' || gameState.value === 'dealer-turn';
+  });
+
   return {
     // 상태
     gameState,
@@ -218,6 +223,7 @@ export const useGameStore = defineStore('game', () => {
     isWaiting,
     isDealerTurn,
     isDealing,
+    isGameInProgress,
     
     // 게임 정보
     playerValue,
