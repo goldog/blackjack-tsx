@@ -17,10 +17,10 @@ export const useGameStore = defineStore('game', () => {
   const gameResult = ref<GameResult | null>(null);
   const dealerHiddenCard = ref(true);
 
-  // 계산된 속성들
-  const deck = computed(() => gameEngine.getDeck());
-  const playerHand = computed(() => gameEngine.getPlayerHand());
-  const dealerHand = computed(() => gameEngine.getDealerHand());
+  // 반응형 상태로 직접 관리
+  const deck = ref(gameEngine.getDeck());
+  const playerHand = ref(gameEngine.getPlayerHand());
+  const dealerHand = ref(gameEngine.getDealerHand());
   const deckCount = computed(() => deck.value.getRemainingCount());
 
   // 게임 상태 확인 계산된 속성들
@@ -38,7 +38,7 @@ export const useGameStore = defineStore('game', () => {
   
   // 게임 상태 확인
   const canHit = computed(() => gameEngine.canPlayerAct() && !playerHand.value.isBust());
-  const canStand = computed(() => gameEngine.canPlayerAct());
+  const canStand = computed(() => gameEngine.canPlayerAct() && gameState.value === 'player-turn');
   const shouldRevealDealerCard = computed(() => gameEngine.shouldRevealDealerCard());
   
   // 핸드 상태 확인
@@ -132,6 +132,10 @@ export const useGameStore = defineStore('game', () => {
   const updateStateFromEngine = () => {
     gameState.value = gameEngine.getGameState();
     gameResult.value = gameEngine.getGameResult();
+    // 반응형 상태 업데이트
+    deck.value = gameEngine.getDeck();
+    playerHand.value = gameEngine.getPlayerHand();
+    dealerHand.value = gameEngine.getDealerHand();
   };
 
   /**
