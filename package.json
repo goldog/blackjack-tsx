@@ -10,7 +10,9 @@
     "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path .gitignore",
     "format": "prettier --write src/",
     "dev": "vite",
-    "test:unit": "vitest"
+    "test:unit": "vitest",
+    "test:run": "vitest run",
+    "test:run-timeout": "timeout 30 vitest run || vitest run"
   },
   "dependencies": {
     "pinia": "^2.1.7",
