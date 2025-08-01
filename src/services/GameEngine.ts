@@ -1,6 +1,5 @@
 import { Deck } from '@/models/Deck';
 import { Hand } from '@/models/Hand';
-import { CardCalculator } from './CardCalculator';
 import type { GameState, GameResult } from '@/types/game';
 
 /**
@@ -43,26 +42,35 @@ export class GameEngine {
 
   /**
    * 플레이어가 히트를 선택합니다.
+   * 요구사항 1.2, 1.3: 플레이어가 "히트"를 선택하면 추가 카드를 받고, 21 초과 시 버스트 처리
    */
   playerHit(): void {
-    if (this.gameState !== 'player-turn') return;
+    if (this.gameState !== 'player-turn') {
+      throw new Error('플레이어 턴이 아닙니다.');
+    }
 
     const card = this.deck.dealCard();
-    if (card) {
-      this.playerHand.addCard(card);
+    if (!card) {
+      throw new Error('덱에서 카드를 가져올 수 없습니다.');
+    }
 
-      if (this.playerHand.isBust()) {
-        this.gameResult = 'dealer-win';
-        this.gameState = 'game-over';
-      }
+    this.playerHand.addCard(card);
+
+    // 요구사항 1.4: 플레이어 핸드가 21 초과 시 버스트로 라운드 종료
+    if (this.playerHand.isBust()) {
+      this.gameResult = 'dealer-win';
+      this.gameState = 'game-over';
     }
   }
 
   /**
    * 플레이어가 스탠드를 선택합니다.
+   * 요구사항 1.5: 플레이어가 "스탠드"를 선택하면 CPU 차례로 진행
    */
   playerStand(): void {
-    if (this.gameState !== 'player-turn') return;
+    if (this.gameState !== 'player-turn') {
+      throw new Error('플레이어 턴이 아닙니다.');
+    }
 
     this.gameState = 'dealer-turn';
     this.dealerPlay();
@@ -70,14 +78,19 @@ export class GameEngine {
 
   /**
    * 딜러의 턴을 진행합니다.
+   * 요구사항 2.1: CPU 차례에서 숨겨진 카드 공개
+   * 요구사항 2.2: CPU 핸드가 17 미만이면 자동으로 히트
+   * 요구사항 2.3: CPU 핸드가 17 이상이면 스탠드
+   * 요구사항 2.4: CPU 핸드가 21 초과 시 버스트 선언
    */
   dealerPlay(): void {
     // 딜러는 17 미만이면 계속 히트
     while (this.dealerHand.getValue() < 17) {
       const card = this.deck.dealCard();
-      if (card) {
-        this.dealerHand.addCard(card);
+      if (!card) {
+        throw new Error('딜러 턴에서 덱에서 카드를 가져올 수 없습니다.');
       }
+      this.dealerHand.addCard(card);
     }
 
     this.determineWinner();
@@ -86,19 +99,31 @@ export class GameEngine {
 
   /**
    * 승자를 결정합니다.
+   * 게임 결과 판정 로직을 구현합니다.
    */
   determineWinner(): void {
     const playerValue = this.playerHand.getValue();
     const dealerValue = this.dealerHand.getValue();
 
+    // 딜러가 버스트한 경우
     if (this.dealerHand.isBust()) {
       this.gameResult = 'player-win';
-    } else if (playerValue > dealerValue) {
+      return;
+    }
+
+    // 플레이어가 이미 버스트한 경우는 playerHit에서 처리됨
+    if (this.playerHand.isBust()) {
+      this.gameResult = 'dealer-win';
+      return;
+    }
+
+    // 둘 다 버스트하지 않은 경우 값 비교
+    if (playerValue > dealerValue) {
       this.gameResult = 'player-win';
     } else if (dealerValue > playerValue) {
       this.gameResult = 'dealer-win';
     } else {
-      this.gameResult = 'push';
+      this.gameResult = 'push'; // 동점
     }
   }
 
@@ -118,6 +143,34 @@ export class GameEngine {
   getGameResult(): GameResult | null { return this.gameResult; }
 
   /**
+   * 게임이 진행 중인지 확인합니다.
+   */
+  isGameInProgress(): boolean {
+    return this.gameState === 'player-turn' || this.gameState === 'dealer-turn';
+  }
+
+  /**
+   * 게임이 종료되었는지 확인합니다.
+   */
+  isGameOver(): boolean {
+    return this.gameState === 'game-over';
+  }
+
+  /**
+   * 플레이어가 액션을 취할 수 있는지 확인합니다.
+   */
+  canPlayerAct(): boolean {
+    return this.gameState === 'player-turn';
+  }
+
+  /**
+   * 딜러의 숨겨진 카드가 공개되어야 하는지 확인합니다.
+   */
+  shouldRevealDealerCard(): boolean {
+    return this.gameState === 'dealer-turn' || this.gameState === 'game-over';
+  }
+
+  /**
    * 핸드를 초기화합니다.
    */
   private resetHands(): void {
@@ -127,6 +180,7 @@ export class GameEngine {
 
   /**
    * 초기 카드를 딜링합니다.
+   * 요구사항 1.1: 게임 시작 시 플레이어와 CPU 모두에게 두 장의 카드 분배
    */
   private dealInitialCards(): void {
     // 플레이어 2장, 딜러 2장
@@ -134,8 +188,12 @@ export class GameEngine {
       const playerCard = this.deck.dealCard();
       const dealerCard = this.deck.dealCard();
       
-      if (playerCard) this.playerHand.addCard(playerCard);
-      if (dealerCard) this.dealerHand.addCard(dealerCard);
+      if (!playerCard || !dealerCard) {
+        throw new Error('초기 카드 딜링 중 오류가 발생했습니다.');
+      }
+      
+      this.playerHand.addCard(playerCard);
+      this.dealerHand.addCard(dealerCard);
     }
   }
 
