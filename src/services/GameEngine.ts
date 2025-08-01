@@ -100,16 +100,13 @@ export class GameEngine {
   /**
    * 승자를 결정합니다.
    * 게임 결과 판정 로직을 구현합니다.
+   * 요구사항 5.1, 5.2, 5.3, 5.4: 승자 결정 및 블랙잭/푸시 처리
    */
   determineWinner(): void {
     const playerValue = this.playerHand.getValue();
     const dealerValue = this.dealerHand.getValue();
-
-    // 딜러가 버스트한 경우
-    if (this.dealerHand.isBust()) {
-      this.gameResult = 'player-win';
-      return;
-    }
+    const playerBlackjack = this.playerHand.isBlackjack();
+    const dealerBlackjack = this.dealerHand.isBlackjack();
 
     // 플레이어가 이미 버스트한 경우는 playerHit에서 처리됨
     if (this.playerHand.isBust()) {
@@ -117,13 +114,32 @@ export class GameEngine {
       return;
     }
 
-    // 둘 다 버스트하지 않은 경우 값 비교
-    if (playerValue > dealerValue) {
+    // 딜러가 버스트한 경우
+    if (this.dealerHand.isBust()) {
       this.gameResult = 'player-win';
-    } else if (dealerValue > playerValue) {
-      this.gameResult = 'dealer-win';
+      return;
+    }
+
+    // 요구사항 5.3, 5.4: 블랙잭 처리
+    if (playerBlackjack && dealerBlackjack) {
+      // 둘 다 블랙잭인 경우 무승부
+      this.gameResult = 'push';
+    } else if (playerBlackjack) {
+      // 플레이어만 블랙잭인 경우 플레이어 승리
+      this.gameResult = 'player-blackjack';
+    } else if (dealerBlackjack) {
+      // 딜러만 블랙잭인 경우 딜러 승리
+      this.gameResult = 'dealer-blackjack';
     } else {
-      this.gameResult = 'push'; // 동점
+      // 둘 다 블랙잭이 아닌 경우 값 비교
+      if (playerValue > dealerValue) {
+        this.gameResult = 'player-win';
+      } else if (dealerValue > playerValue) {
+        this.gameResult = 'dealer-win';
+      } else {
+        // 요구사항 5.2: 같은 핸드 값일 때 푸시(무승부) 선언
+        this.gameResult = 'push';
+      }
     }
   }
 
@@ -165,9 +181,75 @@ export class GameEngine {
 
   /**
    * 딜러의 숨겨진 카드가 공개되어야 하는지 확인합니다.
+   * 요구사항 2.1: CPU 차례일 때 숨겨진 카드 공개
    */
   shouldRevealDealerCard(): boolean {
     return this.gameState === 'dealer-turn' || this.gameState === 'game-over';
+  }
+
+  /**
+   * 게임 상태 정보를 반환합니다.
+   */
+  getGameInfo(): {
+    playerValue: number;
+    dealerValue: number;
+    playerCardCount: number;
+    dealerCardCount: number;
+    remainingCards: number;
+    canHit: boolean;
+    canStand: boolean;
+  } {
+    return {
+      playerValue: this.playerHand.getValue(),
+      dealerValue: this.dealerHand.getValue(),
+      playerCardCount: this.playerHand.getCardCount(),
+      dealerCardCount: this.dealerHand.getCardCount(),
+      remainingCards: this.deck.getRemainingCount(),
+      canHit: this.canPlayerAct() && !this.playerHand.isBust(),
+      canStand: this.canPlayerAct()
+    };
+  }
+
+  /**
+   * 게임 결과에 대한 상세 정보를 반환합니다.
+   */
+  getGameResultInfo(): {
+    result: GameResult | null;
+    message: string;
+    playerFinalValue: number;
+    dealerFinalValue: number;
+  } {
+    const playerValue = this.playerHand.getValue();
+    const dealerValue = this.dealerHand.getValue();
+
+    let message = '';
+
+    switch (this.gameResult) {
+      case 'player-win':
+        message = '플레이어 승리!';
+        break;
+      case 'dealer-win':
+        message = '딜러 승리!';
+        break;
+      case 'player-blackjack':
+        message = '플레이어 블랙잭! 플레이어 승리!';
+        break;
+      case 'dealer-blackjack':
+        message = '딜러 블랙잭! 딜러 승리!';
+        break;
+      case 'push':
+        message = '무승부 (푸시)!';
+        break;
+      default:
+        message = '게임 진행 중...';
+    }
+
+    return {
+      result: this.gameResult,
+      message,
+      playerFinalValue: playerValue,
+      dealerFinalValue: dealerValue
+    };
   }
 
   /**
@@ -187,30 +269,34 @@ export class GameEngine {
     for (let i = 0; i < 2; i++) {
       const playerCard = this.deck.dealCard();
       const dealerCard = this.deck.dealCard();
-      
+
       if (!playerCard || !dealerCard) {
         throw new Error('초기 카드 딜링 중 오류가 발생했습니다.');
       }
-      
+
       this.playerHand.addCard(playerCard);
       this.dealerHand.addCard(dealerCard);
     }
   }
 
   /**
-   * 블랙잭을 체크합니다.
+   * 초기 딜링 후 블랙잭을 체크합니다.
+   * 요구사항 5.3, 5.4: 블랙잭 감지 및 결과 처리
    */
   private checkForBlackjack(): boolean {
     const playerBlackjack = this.playerHand.isBlackjack();
     const dealerBlackjack = this.dealerHand.isBlackjack();
 
     if (playerBlackjack && dealerBlackjack) {
+      // 둘 다 블랙잭인 경우 무승부
       this.gameResult = 'push';
       return true;
     } else if (playerBlackjack) {
+      // 플레이어만 블랙잭인 경우 플레이어 승리
       this.gameResult = 'player-blackjack';
       return true;
     } else if (dealerBlackjack) {
+      // 딜러만 블랙잭인 경우 딜러 승리
       this.gameResult = 'dealer-blackjack';
       return true;
     }
